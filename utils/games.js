@@ -61,7 +61,15 @@ async function handleMessage(message) {
     ]);
 }
 
-function react(message, accepted) {
+async function react(message, accepted) {
+    if (accepted) {
+        try {
+            await message.react('1523074185105117294');
+            return;
+        } catch (error) {
+            console.warn('[Juegos] No se pudo usar el emoji personalizado:', error.message);
+        }
+    }
     return message.react(accepted ? '✅' : '❌').catch(error => {
         console.error('[Juegos] No se pudo reaccionar:', error.message);
     });
