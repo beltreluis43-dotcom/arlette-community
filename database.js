@@ -42,4 +42,22 @@ if (!columns.some(col => col.name === "serverUpChannel")) {
     `).run();
 }
 
+db.exec(`
+    CREATE TABLE IF NOT EXISTS games (
+        guild_id TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        channel_id TEXT NOT NULL,
+        last_player TEXT,
+        count INTEGER NOT NULL DEFAULT 0,
+        last_word TEXT,
+        PRIMARY KEY (guild_id, kind),
+        UNIQUE (guild_id, channel_id)
+    );
+    CREATE TABLE IF NOT EXISTS game_words (
+        guild_id TEXT NOT NULL,
+        word TEXT NOT NULL,
+        PRIMARY KEY (guild_id, word)
+    );
+`);
+
 module.exports = db;

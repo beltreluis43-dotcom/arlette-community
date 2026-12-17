@@ -26,3 +26,5 @@ Guarda el token únicamente en las variables del servicio. El registro de comand
 - `/configurarjuego juego:Palabras encadenadas canal:#palabras-encadenadas`. La primera palabra es libre. La siguiente debe empezar por la última letra de la anterior. Se aceptan tildes y ñ. Se alternan participantes y cada palabra se puede jugar una vez. El juego comprueba el formato y las letras, sin consultar un diccionario.
 
 ✅ acepta el turno. ❌ indica que debe repetirse con una entrada válida. Configurar los juegos requiere **Gestionar servidor**. `/setlogs` configura el canal de registros.
+
+En Contador, equivocarse o jugar dos veces seguidas reinicia la cadena a 1 y aplica cinco minutos de timeout en Discord cuando el bot puede moderar al miembro. El récord y los aciertos se conservan. Usa `/rankcontador` para ver los diez jugadores con más aciertos. Los aciertos individuales se registran desde esta actualización.
