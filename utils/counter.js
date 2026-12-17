@@ -1,8 +1,6 @@
 const { EmbedBuilder, escapeMarkdown } = require('discord.js');
 const db = require('../database');
-
-const timeoutMs = 5 * 60 * 1000;
-const applyingTimeout = new Set();
+const { isBlocked, applyTimeout } = require('./gameTimeout');
 
 db.exec(`
     CREATE TABLE IF NOT EXISTS counter_scores (
@@ -52,25 +50,13 @@ const takeTurn = db.transaction((game, player, input) => {
 });
 
 async function playCounter(message, game, react) {
-    const key = `${game.guild_id}:${message.author.id}`;
-    if (applyingTimeout.has(key) || message.member.isCommunicationDisabled()) return;
+    if (isBlocked(message)) return;
 
     const input = message.content.trim();
     const result = takeTurn(game, message.author.id, input);
     if (result.valid) return react(message, true);
 
-    applyingTimeout.add(key);
-    let timeout = 'No aplicado. Revisa los permisos y la jerarquía del bot.';
-    try {
-        if (message.member.moderatable) {
-            await message.member.timeout(timeoutMs, 'Contador: cadena rota');
-            timeout = '5 minutos';
-        }
-    } catch (error) {
-        console.error('[Contador] No se pudo aplicar el timeout:', error.message);
-    } finally {
-        applyingTimeout.delete(key);
-    }
+    const timeout = await applyTimeout(message, 'Contador: cadena rota');
 
     const entry = input ? escapeMarkdown(input.slice(0, 80)) : '(sin texto)';
     const embed = new EmbedBuilder()

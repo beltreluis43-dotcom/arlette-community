@@ -28,3 +28,4 @@ Guarda el token únicamente en las variables del servicio. El registro de comand
 ✅ acepta el turno. ❌ indica que debe repetirse con una entrada válida. Configurar los juegos requiere **Gestionar servidor**. `/setlogs` configura el canal de registros.
 
 En Contador, equivocarse o jugar dos veces seguidas reinicia la cadena a 1 y aplica cinco minutos de timeout en Discord cuando el bot puede moderar al miembro. El récord y los aciertos se conservan. Usa `/rankcontador` para ver los diez jugadores con más aciertos. Los aciertos individuales se registran desde esta actualización.
+En Palabras encadenadas, equivocarse o repetir turno también aplica cinco minutos de timeout y reinicia la cadena. La palabra inicial vuelve a ser libre.

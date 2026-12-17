@@ -1,4 +1,6 @@
+const { EmbedBuilder } = require('discord.js');
 const db = require('../database');
+const { isBlocked, applyTimeout } = require('./gameTimeout');
 const { playCounter } = require('./counter');
 
 const lookup = db.prepare('SELECT * FROM games WHERE guild_id = ? AND channel_id = ?');
@@ -15,22 +17,48 @@ function normalizeWord(word) {
     })[c]);
 }
 
-const play = db.transaction((game, playerId, input) => {
-    if (game.last_player === playerId) return false;
+const clearWords = db.prepare('DELETE FROM game_words WHERE guild_id = ?');
 
+const play = db.transaction((game, playerId, input) => {
     const word = normalizeWord(input);
-    if (!/^[a-zñ]{2,40}$/.test(word)) return false;
-    if (game.last_word && word[0] !== game.last_word.at(-1)) return false;
-    if (!addWord.run(game.guild_id, word).changes) return false;
-    updateWord.run(word, playerId, game.guild_id, game.kind);
-    return true;
+    const expected = game.last_word?.at(-1);
+    let error;
+    if (game.last_player === playerId) error = 'Debías esperar el turno de otra persona.';
+    else if (!/^[a-zñ]{2,40}$/.test(word)) error = 'Escribe una sola palabra de 2 a 40 letras.';
+    else if (expected && word[0] !== expected) error = `La palabra debía empezar por **${expected.toUpperCase()}**.`;
+    else if (!addWord.run(game.guild_id, word).changes) error = 'Esa palabra ya se había usado.';
+
+    if (error) {
+        clearWords.run(game.guild_id);
+        updateWord.run(null, null, game.guild_id, game.kind);
+    } else {
+        updateWord.run(word, playerId, game.guild_id, game.kind);
+    }
+    return error;
 });
 
-function handleMessage(message) {
+async function handleMessage(message) {
     const game = lookup.get(message.guildId, message.channelId);
-    if (!game) return Promise.resolve();
+    if (!game) return;
     if (game.kind === 'contador') return playCounter(message, game, react);
-    return react(message, play(game, message.author.id, message.content.trim()));
+    if (isBlocked(message)) return;
+
+    const error = play(game, message.author.id, message.content.trim());
+    if (!error) return react(message, true);
+
+    const timeout = await applyTimeout(message, 'Palabras encadenadas: cadena rota');
+    const embed = new EmbedBuilder()
+        .setColor(0xe95767)
+        .setTitle('Cadena rota · Palabras encadenadas')
+        .setDescription(`<@${message.author.id}> · ${error}`)
+        .addFields({ name: 'Timeout', value: timeout })
+        .setFooter({ text: 'Cadena reiniciada. La primera palabra es libre.' })
+        .setTimestamp();
+
+    await Promise.all([
+        react(message, false),
+        message.channel.send({ embeds: [embed], allowedMentions: { parse: [] } })
+    ]);
 }
 
 function react(message, accepted) {
